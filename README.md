@@ -16,7 +16,7 @@ Uses the [lapjv](https://github.com/src-d/lapjv) C implementation for LAP, wrapp
 
 ```bash
 mkdir build && cd build
-cmake ..
+cmake DCMAKE_BUILD_TYPE=Release ..
 cmake --build .
 ```
 
