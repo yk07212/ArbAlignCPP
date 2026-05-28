@@ -1,0 +1,33 @@
+# Ignore directories
+build/
+test_files/
+AGENTS/
+
+# Ignore executables
+*.exe
+*.out
+
+# Ignore object files
+*.o
+*.obj
+
+# Ignore CMake's generated files
+CMakeFiles/
+CMakeCache.txt
+
+# Ignore log files and user-specific files
+*.log
+*.user
+*.vcxproj
+*.filters
+*.sln
+camke_install.cmake
+x64/
+.vscode/
+src/.vscode/
+.git/
+Debug/
+MyCppProject.dir/
+CMakeCache.txt
+CLAUDE.md
+prompt.md
