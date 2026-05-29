@@ -117,6 +117,34 @@ inline std::pair<double, Eigen::Matrix3d> kabsch_rmsd(
 }
 
 inline AlignResult align(const Molecule& mol1, const Molecule& mol2) {
+    // Baseline: Kabsch RMSD on unsorted (original) atom order — mirrors Python's
+    // InitRMSD_unsorted in compare() (ArbAlign.py:420-433).
+    int n_orig = mol1.size();
+    double init_rmsd = std::numeric_limits<double>::infinity();
+    Eigen::Matrix3d init_R = Eigen::Matrix3d::Identity();
+    if (n_orig == mol2.size())
+        std::tie(init_rmsd, init_R) = kabsch_rmsd(mol1.coords(), mol2.coords());
+
+    // Build an AlignResult from the baseline: identity permutation, mol2 Kabsch-rotated
+    // onto mol1's centroid frame.
+    auto make_baseline_result = [&]() -> AlignResult {
+        Eigen::MatrixX3d c2 = mol2.coords().rowwise() - mol2.coords().colwise().mean();
+        Eigen::MatrixX3d rotated = (init_R * c2.transpose()).transpose();
+        Eigen::VectorXi identity(n_orig);
+        std::iota(identity.data(), identity.data() + n_orig, 0);
+        AlignResult r;
+        r.m_rmsd           = init_rmsd;
+        r.m_atom_order     = identity;
+        r.m_mol1_principal = mol1;
+        r.m_aligned_mol2   = Molecule(mol2.atom_labels(), rotated);
+        return r;
+    };
+
+    // Early exit: structures are already effectively aligned in original order
+    // (mirrors Python's ArbAlign.py:442 — skip brute force when init RMSD < 0.001).
+    if (init_rmsd < 0.001)
+        return make_baseline_result();
+
     Molecule mol1_s = sort_atoms_alphabetically(mol1);
     Molecule mol2_s = sort_atoms_alphabetically(mol2);
 
@@ -198,6 +226,11 @@ inline AlignResult align(const Molecule& mol1, const Molecule& mol2) {
         }
         ++op_idx;
     }
+
+    // Floor: if unsorted baseline beats brute force, return it
+    // (mirrors Python's min(FinalRMSD, InitRMSD_unsorted) in ArbAlign.py:618-621).
+    if (init_rmsd < best_rmsd)
+        return make_baseline_result();
 
     AlignResult result;
     result.m_rmsd           = best_rmsd;
